@@ -16,7 +16,7 @@ final class Location: NSObject, CLLocationManagerDelegate {
 		manager.delegate = self
 	}
 
-	static func fix(
+	nonisolated static func fix(
 		lat: Double,
 		lon: Double,
 		accuracy: Double,
@@ -27,11 +27,11 @@ final class Location: NSObject, CLLocationManagerDelegate {
 		return [
 			"fix": [
 				"accuracy": accuracy,
-				"altitude": altitude ?? NSNull(),
+				"altitude": (altitude as Any?) ?? NSNull(),
 				"at": at,
 				"lat": lat,
 				"lon": lon,
-				"speed": speed ?? NSNull()
+				"speed": (speed as Any?) ?? NSNull()
 			],
 			"kind": "fix"
 		]

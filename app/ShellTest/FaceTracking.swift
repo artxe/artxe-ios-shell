@@ -47,7 +47,7 @@ final class FaceTracking: NSObject, ARSessionDelegate {
 		]
 	}
 
-	static func padded(_ text: String) -> [UInt8] {
+	nonisolated static func padded(_ text: String) -> [UInt8] {
 		var bytes = Array(text.utf8) + [0]
 		while bytes.count % 4 != 0 {
 			bytes.append(0)
@@ -55,18 +55,18 @@ final class FaceTracking: NSObject, ARSessionDelegate {
 		return bytes
 	}
 
-	static func float(_ value: Float) -> [UInt8] {
+	nonisolated static func float(_ value: Float) -> [UInt8] {
 		let bits = value.bitPattern
 		return [UInt8(bits >> 24 & 255), UInt8(bits >> 16 & 255), UInt8(bits >> 8 & 255), UInt8(bits & 255)]
 	}
 
-	static func message(_ address: String, _ tags: String, _ args: [UInt8]) -> [UInt8] {
+	nonisolated static func message(_ address: String, _ tags: String, _ args: [UInt8]) -> [UInt8] {
 		let body = padded(address) + padded("," + tags) + args
 		let size = UInt32(body.count)
 		return [UInt8(size >> 24 & 255), UInt8(size >> 16 & 255), UInt8(size >> 8 & 255), UInt8(size & 255)] + body
 	}
 
-	static func vmc(at: Double, shapes: [String: Float], turn: [Float]) -> Data {
+	nonisolated static func vmc(at: Double, shapes: [String: Float], turn: [Float]) -> Data {
 		var bytes = padded("#bundle") + [0, 0, 0, 0, 0, 0, 0, 1]
 		bytes += message("/VMC/Ext/T", "f", float(Float(at)))
 		bytes += message(
