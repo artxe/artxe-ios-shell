@@ -471,7 +471,7 @@ final class ArWorld: NSObject, ARSessionDelegate {
 			var facing = "up"
 			if plane.alignment == .vertical {
 				facing = "wall"
-			} else if plane.classification == .ceiling {
+			} else if case .ceiling = plane.classification {
 				facing = "down"
 			}
 			let outline = plane.geometry.boundaryVertices.map { [Double($0.x), Double($0.z)] }
