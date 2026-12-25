@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shell Test</title>
+<style>
+html, body { margin: 0; height: 100%; background: #1e3a5f; color: #ffffff; font: 20px -apple-system, sans-serif; }
+body { display: flex; align-items: center; justify-content: center; text-align: center; }
+</style>
+</head>
+<body>
+<p id="line">Shell Test: loading</p>
+<script>
+const line = document.getElementById("line")
+const channel = window.webkit?.messageHandlers?.artxe
+const post = (op, args) => channel.postMessage({ op, args })
+const painted = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+
+async function load() {
+	const hello = await post("hello", {})
+	line.textContent = "Shell Test: the shell answered"
+	await painted()
+	// The workflow waits for this save: it is how the page reports that it loaded.
+	await post("storage_write", { name: "loaded.txt", text: "page loaded, insets " + JSON.stringify(hello.insets) })
+}
+
+if (channel) {
+	load().catch(error => { line.textContent = "Shell Test: " + error })
+} else {
+	line.textContent = "Shell Test: no shell"
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+	"access_point": false,
+	"achievements": {},
+	"audio": "ambient",
+	"background": "#1e3a5f",
+	"id": "com.example.shelltest",
+	"leaderboards": {},
+	"name": "Shell Test",
+	"orientation": "portrait",
+	"products": {},
+	"store_id": null,
+	"ads": {
+		"app": "ca-app-pub-3940256099942544~1458002511",
+		"children": false,
+		"max_rating": null,
+		"test": null,
+		"units": {}
+	}
+}

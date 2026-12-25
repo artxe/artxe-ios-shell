@@ -1,0 +1,9 @@
+{
+	"name": "artxe-ios-shell",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"sync": "node sync.js",
+		"test": "node --test"
+	}
+}

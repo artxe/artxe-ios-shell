@@ -1,0 +1,7 @@
+.tmp/
+build/
+build.log
+screenshot.png
+node_modules/
+xcuserdata/
+.DS_Store

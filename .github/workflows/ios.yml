@@ -1,0 +1,106 @@
+name: iOS
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      APP_ID: com.example.shelltest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build for the iOS Simulator
+        run: |
+          xcodebuild -version | tee build.log
+          xcodebuild \
+            -project app/ShellTest.xcodeproj \
+            -scheme ShellTest \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee -a build.log
+
+      - name: Boot a simulator
+        run: |
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          xcrun simctl list devices available --json > devices.json
+          node - "$sdk" > udid.txt <<'EOF'
+          const [ major, minor = 0 ] = process.argv[2].split(".").map(Number)
+          const { devices } = JSON.parse(require("node:fs").readFileSync("devices.json", "utf8"))
+          const found = Object.entries(devices)
+            .flatMap(([ runtime, list ]) => {
+              const version = /SimRuntime\.iOS-(\d+)-(\d+)/.exec(runtime)
+              const phone = list.find(device => device.name.startsWith("iPhone"))
+              return version && phone ? [ { phone, major: Number(version[1]), minor: Number(version[2]) } ] : []
+            })
+            // No runtime newer than the SDK the app is built with.
+            .filter(row => row.major < major || row.major === major && row.minor <= minor)
+            .sort((a, b) => b.major - a.major || b.minor - a.minor)
+          if (!found.length) {
+            console.error("no available iPhone simulator for SDK " + process.argv[2])
+            process.exit(1)
+          }
+          console.error(`${found[0].phone.name}, iOS ${found[0].major}.${found[0].minor}`)
+          console.log(found[0].phone.udid)
+          EOF
+          udid=$(cat udid.txt)
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+
+      - name: Install, launch and wait for the page
+        timeout-minutes: 5
+        run: |
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/ShellTest.app
+          launched=$(xcrun simctl launch "$UDID" "$APP_ID")
+          echo "$launched" | tee -a build.log
+          pid=${launched##* }
+          data=$(xcrun simctl get_app_container "$UDID" "$APP_ID" data)
+          report="$data/Library/Application Support/saves/loaded.txt"
+          for attempt in $(seq 120); do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              echo "the app's process is gone before the page loaded" | tee -a build.log
+              exit 1
+            fi
+            if [ -f "$report" ]; then
+              echo "$(cat "$report")" | tee -a build.log
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "the page did not report that it loaded" | tee -a build.log
+          exit 1
+
+      - name: Take a screenshot
+        if: ${{ !cancelled() && env.UDID != '' }}
+        run: xcrun simctl io "$UDID" screenshot screenshot.png
+
+      - name: Keep the app's system log
+        if: ${{ failure() && env.UDID != '' }}
+        run: xcrun simctl spawn "$UDID" log show --last 10m --predicate 'process == "ShellTest"' >> build.log
+
+      - name: Upload the screenshot and the build log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-simulator
+          path: |
+            screenshot.png
+            build.log
