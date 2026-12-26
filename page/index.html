@@ -27,19 +27,18 @@ globalThis.artxe_ios_event = sent => {
 
 // The workflow moves the simulated location the whole time: a fix may arrive only between start and stop.
 async function locate() {
-	await wait(5000)
+	await wait(8000)
 	const before = fixes
 	await post("location_start", { accuracy: "fine", heading: false })
-	for (let tries = 0; tries < 30 && fixes === before; tries++) {
-		await wait(1000)
-	}
+	await wait(8000)
 	const during = fixes - before
 	await post("location_stop", {})
 	await wait(1000)
 	const settled = fixes
-	await wait(5000)
+	await wait(8000)
 	const after = fixes - settled
-	const passed = before === 0 && during > 0 && after === 0
+	// Three or more fixes while started show that the location keeps moving, so silence before and after means something.
+	const passed = before === 0 && during >= 3 && after === 0
 	return `location ${passed ? "ok" : "failed"}: before start ${before}, after start ${during}, after stop ${after}`
 }
 
