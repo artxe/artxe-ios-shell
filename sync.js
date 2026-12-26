@@ -73,7 +73,7 @@ export async function sync(engine, app = APP) {
 			values: {
 				...ads.values,
 				...native_project_lines(native.files ?? []),
-				PLIST_PERMISSIONS: ios_permission_lines(mobile_permissions(undefined, new Set()))
+				PLIST_PERMISSIONS: ios_permission_lines(mobile_permissions(undefined, new Set([ "location" ])))
 			}
 		})
 		const extra = readdirSync(staging, { recursive: true, withFileTypes: true })

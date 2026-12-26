@@ -16,13 +16,41 @@ const line = document.getElementById("line")
 const channel = window.webkit?.messageHandlers?.artxe
 const post = (op, args) => channel.postMessage({ op, args })
 const painted = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+const wait = ms => new Promise(done => setTimeout(done, ms))
+
+let fixes = 0
+globalThis.artxe_ios_event = sent => {
+	if (sent.event === "location" && sent.data.kind === "fix") {
+		fixes++
+	}
+}
+
+// The workflow moves the simulated location the whole time: a fix may arrive only between start and stop.
+async function locate() {
+	await wait(5000)
+	const before = fixes
+	await post("location_start", { accuracy: "fine", heading: false })
+	for (let tries = 0; tries < 30 && fixes === before; tries++) {
+		await wait(1000)
+	}
+	const during = fixes - before
+	await post("location_stop", {})
+	await wait(1000)
+	const settled = fixes
+	await wait(5000)
+	const after = fixes - settled
+	const passed = before === 0 && during > 0 && after === 0
+	return `location ${passed ? "ok" : "failed"}: before start ${before}, after start ${during}, after stop ${after}`
+}
 
 async function load() {
 	const hello = await post("hello", {})
 	line.textContent = "Shell Test: the shell answered"
 	await painted()
+	const located = await locate()
+	line.textContent = "Shell Test: " + located
 	// The workflow waits for this save: it is how the page reports that it loaded.
-	await post("storage_write", { name: "loaded.txt", text: "page loaded, insets " + JSON.stringify(hello.insets) })
+	await post("storage_write", { name: "loaded.txt", text: "page loaded, insets " + JSON.stringify(hello.insets) + "; " + located })
 }
 
 if (channel) {

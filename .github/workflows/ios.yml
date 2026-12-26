@@ -25,6 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Print GKLeaderboard.h (temporary)
+        run: cat "$(xcrun --sdk iphonesimulator --show-sdk-path)/System/Library/Frameworks/GameKit.framework/Headers/GKLeaderboard.h"
+
       - name: Build for the iOS Simulator
         run: |
           xcodebuild -version | tee build.log
@@ -69,6 +72,9 @@ jobs:
         timeout-minutes: 5
         run: |
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/ShellTest.app
+          # Permission and a moving location for the page's test, both there before the app starts.
+          xcrun simctl privacy "$UDID" grant location "$APP_ID"
+          xcrun simctl location "$UDID" start --speed=20 37.00,127.00 37.20,127.20
           launched=$(xcrun simctl launch "$UDID" "$APP_ID")
           echo "$launched" | tee -a build.log
           pid=${launched##* }
@@ -81,7 +87,8 @@ jobs:
             fi
             if [ -f "$report" ]; then
               echo "$(cat "$report")" | tee -a build.log
-              exit 0
+              grep -q "location ok" "$report"
+              exit $?
             fi
             sleep 1
           done
