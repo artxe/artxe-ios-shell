@@ -11,7 +11,7 @@ const ID = "com.example.shelltest"
 const NAME = "Shell Test"
 
 const SWIFT = [
-	"Ads", "AppDelegate", "ArWorld", "Dispatch", "FaceTracking", "GameCenter",
+	"Ads", "AppDelegate", "ArWorld", "BoardRanks", "Dispatch", "FaceTracking", "GameCenter",
 	"Location", "NativeRegistry", "Saves", "SchemeHandler", "ShellViewController", "Store"
 ]
 const ICONS = [ 20, 29, 40, 58, 60, 76, 80, 87, 120, 152, 167, 180, 1024 ]

@@ -22,6 +22,7 @@ final class ArWorld: NSObject, ARSessionDelegate {
 	private let layer = CALayer()
 	private var preview: AVCaptureVideoPreviewLayer?
 	private var running = false
+	private nonisolated(unsafe) var viewport = CGSize(width: 1, height: 1)
 	private let session = ARSession()
 	private var synced = false
 
@@ -32,6 +33,16 @@ final class ArWorld: NSObject, ARSessionDelegate {
 		session.delegateQueue = DispatchQueue(label: "artxe.ar.frames")
 		layer.contentsGravity = .resizeAspectFill
 		layer.masksToBounds = true
+		// A flip from one landscape to the other keeps the view's size, so it may lay nothing out again.
+		UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+		NotificationCenter.default.addObserver(self, selector: #selector(turned), name: UIDevice.orientationDidChangeNotification, object: nil)
+	}
+
+	@objc private func turned() {
+		// One turn of the main queue later, so that the interface has its new orientation.
+		Task { @MainActor in
+			self.fit()
+		}
 	}
 
 	nonisolated static func state(_ name: String, _ reason: String? = nil) -> [String: Any] {
@@ -172,6 +183,43 @@ final class ArWorld: NSObject, ARSessionDelegate {
 		anchors = [:]
 	}
 
+	// The layers, the orientation and the sizes follow the view: at the start and whenever it is laid out again.
+	func fit() {
+		guard running, let view = host?.controller.view else {
+			return
+		}
+		layer.frame = view.bounds
+		preview?.frame = view.bounds
+		interface = ArWorld.orientation()
+		if !view.bounds.isEmpty {
+			viewport = view.bounds.size
+		}
+		if let connection = preview?.connection {
+			ArWorld.turn(connection, interface)
+		}
+	}
+
+	nonisolated static func turn(_ connection: AVCaptureConnection, _ orientation: UIInterfaceOrientation) {
+		if #available(iOS 17.0, *) {
+			let angle: CGFloat
+			switch orientation {
+			case .portraitUpsideDown:
+				angle = 270
+			case .landscapeLeft:
+				angle = 180
+			case .landscapeRight:
+				angle = 0
+			default:
+				angle = 90
+			}
+			if connection.isVideoRotationAngleSupported(angle) {
+				connection.videoRotationAngle = angle
+			}
+		} else if connection.isVideoOrientationSupported {
+			connection.videoOrientation = AVCaptureVideoOrientation(rawValue: orientation.rawValue) ?? .portrait
+		}
+	}
+
 	func drawn(_ frame: Int) {
 		interface = ArWorld.orientation()
 		synced = true
@@ -236,8 +284,6 @@ final class ArWorld: NSObject, ARSessionDelegate {
 		guard let view = host?.controller.view else {
 			return
 		}
-		layer.frame = view.bounds
-		interface = ArWorld.orientation()
 		if (how["camera"] as? String ?? "back") == "front" {
 			view.layer.insertSublayer(layer, at: 0)
 			let configuration = ARFaceTrackingConfiguration()
@@ -278,7 +324,6 @@ final class ArWorld: NSObject, ARSessionDelegate {
 			}
 			let shown = AVCaptureVideoPreviewLayer(session: made)
 			shown.videoGravity = .resizeAspectFill
-			shown.frame = view.bounds
 			view.layer.insertSublayer(shown, at: 0)
 			preview = shown
 			camera = made
@@ -286,6 +331,7 @@ final class ArWorld: NSObject, ARSessionDelegate {
 				made.startRunning()
 			}
 		}
+		fit()
 		host?.send("ar", ArWorld.state("on"))
 	}
 
@@ -319,8 +365,7 @@ final class ArWorld: NSObject, ARSessionDelegate {
 		let orientation = interface
 		let view = frame.camera.viewMatrix(for: orientation).inverse
 		let moved = ArWorld.numbers(view)
-		let size = CGSize(width: 1000, height: 1000)
-		let projection = frame.camera.projectionMatrix(for: orientation, viewportSize: size, zNear: 0.01, zFar: 100)
+		let projection = frame.camera.projectionMatrix(for: orientation, viewportSize: viewport, zNear: 0.01, zFar: 100)
 		var sent: [[String: Any]] = [[
 			"frame": number,
 			"kind": "pose",

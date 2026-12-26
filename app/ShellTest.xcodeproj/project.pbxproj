@@ -14,6 +14,7 @@
 		A7E100000000000000000024 /* ShellViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E100000000000000000014 /* ShellViewController.swift */; };
 		A7E100000000000000000028 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E10000000000000000001A /* Store.swift */; };
 		A7E10000000000000000002B /* Location.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E10000000000000000001D /* Location.swift */; };
+		A7E100000000000000000041 /* BoardRanks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E100000000000000000040 /* BoardRanks.swift */; };
 		A7E10000000000000000002C /* FaceTracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E10000000000000000001E /* FaceTracking.swift */; };
 		A7E10000000000000000002D /* ArWorld.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E10000000000000000001F /* ArWorld.swift */; };
 		A7E100000000000000000029 /* GameCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E10000000000000000001B /* GameCenter.swift */; };
@@ -40,6 +41,7 @@
 		A7E100000000000000000017 /* mobile.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = mobile.json; sourceTree = "<group>"; };
 		A7E100000000000000000018 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A7E100000000000000000019 /* ShellTest.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ShellTest.entitlements"; sourceTree = "<group>"; };
+		A7E100000000000000000040 /* BoardRanks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardRanks.swift; sourceTree = "<group>"; };
 		A7E10000000000000000001E /* FaceTracking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceTracking.swift; sourceTree = "<group>"; };
 		A7E10000000000000000001F /* ArWorld.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArWorld.swift; sourceTree = "<group>"; };
 		A7E10000000000000000001D /* Location.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Location.swift; sourceTree = "<group>"; };
@@ -88,6 +90,7 @@
 				A7E10000000000000000001A /* Store.swift */,
 				A7E10000000000000000001C /* Ads.swift */,
 				A7E10000000000000000001D /* Location.swift */,
+				A7E100000000000000000040 /* BoardRanks.swift */,
 				A7E10000000000000000001E /* FaceTracking.swift */,
 				A7E10000000000000000001F /* ArWorld.swift */,
 				A7E100000000000000000F01 /* NativeRegistry.swift */,
@@ -188,6 +191,7 @@
 				A7E100000000000000000028 /* Store.swift in Sources */,
 				A7E10000000000000000002A /* Ads.swift in Sources */,
 				A7E10000000000000000002B /* Location.swift in Sources */,
+				A7E100000000000000000041 /* BoardRanks.swift in Sources */,
 				A7E10000000000000000002C /* FaceTracking.swift in Sources */,
 				A7E10000000000000000002D /* ArWorld.swift in Sources */,
 				A7E100000000000000000F02 /* NativeRegistry.swift in Sources */,

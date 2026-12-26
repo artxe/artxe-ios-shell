@@ -72,6 +72,10 @@ final class Dispatch: NSObject, WKScriptMessageHandlerWithReply {
 		gameCenter.start()
 	}
 
+	func fit() {
+		world.fit()
+	}
+
 	func resume() {
 		store.resume()
 	}
@@ -172,7 +176,7 @@ final class Dispatch: NSObject, WKScriptMessageHandlerWithReply {
 			gameCenter.leaderboardsAsk(args["ask"] as? [String: Any] ?? [:])
 			return NSNull()
 		case "leaderboards_start":
-			gameCenter.leaderboardsStart()
+			gameCenter.leaderboardsStart(args["boards"] as? [String: Any] ?? [:])
 			return NSNull()
 		case "location_start":
 			location.start(fine: (args["accuracy"] as? String ?? "fine") == "fine", heading: args["heading"] as? Bool ?? true)

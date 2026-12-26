@@ -25,8 +25,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Print GKLeaderboard.h (temporary)
-        run: cat "$(xcrun --sdk iphonesimulator --show-sdk-path)/System/Library/Frameworks/GameKit.framework/Headers/GKLeaderboard.h"
+      - name: Check the leaderboard ranks
+        run: |
+          swiftc app/ShellTest/BoardRanks.swift test/ranks/main.swift -o "$RUNNER_TEMP/ranks"
+          "$RUNNER_TEMP/ranks"
 
       - name: Build for the iOS Simulator
         run: |

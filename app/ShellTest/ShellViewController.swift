@@ -111,6 +111,11 @@ final class ShellViewController: UIViewController, ShellHost, WKNavigationDelega
 		start()
 	}
 
+	override func viewDidLayoutSubviews() {
+		super.viewDidLayoutSubviews()
+		dispatch?.fit()
+	}
+
 	override func viewSafeAreaInsetsDidChange() {
 		super.viewSafeAreaInsetsDidChange()
 		send("insets", insets)

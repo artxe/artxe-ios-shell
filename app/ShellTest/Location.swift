@@ -9,6 +9,7 @@ final class Location: NSObject, CLLocationManagerDelegate {
 	private weak var host: ShellHost?
 	private let motion = CMMotionManager()
 	private var reading = false
+	private var wanted = false
 
 	init(host: ShellHost) {
 		self.host = host
@@ -53,10 +54,12 @@ final class Location: NSObject, CLLocationManagerDelegate {
 		self.heading = heading
 		manager.desiredAccuracy = fine ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
 		host?.send("location", Location.state("off"))
+		wanted = true
 		begin()
 	}
 
 	func stop() {
+		wanted = false
 		reading = false
 		manager.stopUpdatingLocation()
 		manager.stopUpdatingHeading()
@@ -67,7 +70,11 @@ final class Location: NSObject, CLLocationManagerDelegate {
 			return
 		}
 		motion.deviceMotionUpdateInterval = 1.0 / 60.0
-		motion.startDeviceMotionUpdates(using: .xTrueNorthZVertical, to: .main) { [weak self] data, _ in
+		// True north needs Location Services: without the permission the heading is relative.
+		let status = manager.authorizationStatus
+		let located = status == .authorizedWhenInUse || status == .authorizedAlways
+		let reference: CMAttitudeReferenceFrame = located ? .xTrueNorthZVertical : .xArbitraryCorrectedZVertical
+		motion.startDeviceMotionUpdates(using: reference, to: .main) { [weak self] data, _ in
 			guard let data = data else {
 				return
 			}
@@ -101,7 +108,7 @@ final class Location: NSObject, CLLocationManagerDelegate {
 
 	nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
 		Task { @MainActor in
-			if self.host != nil, manager.authorizationStatus != .notDetermined, !self.reading {
+			if self.wanted, manager.authorizationStatus != .notDetermined, !self.reading {
 				self.begin()
 			}
 		}

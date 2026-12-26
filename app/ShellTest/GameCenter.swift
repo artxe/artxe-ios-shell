@@ -11,6 +11,7 @@ final class GameCenter {
 	private var signed = false
 
 	private let leaderboards: [String: String]
+	private var orders: [String: String] = [:]
 
 	init(host: ShellHost, achievements: [String: String], leaderboards: [String: String], accessPoint: Bool) {
 		self.accessPoint = accessPoint
@@ -85,7 +86,8 @@ final class GameCenter {
 		return held
 	}
 
-	func leaderboardsStart() {
+	func leaderboardsStart(_ boards: [String: Any]) {
+		orders = boards.compactMapValues { ($0 as? [String: Any])?["order"] as? String }
 		guard !leaderboards.isEmpty else {
 			host?.send("leaderboards", ["kind": "none"])
 			return
@@ -112,7 +114,13 @@ final class GameCenter {
 					return
 				}
 				if sent["kind"] as? String == "post" {
-					try await board.submitScore(sent["score"] as? Int ?? 0, context: 0, player: GKLocalPlayer.local)
+					let score = sent["score"] as? Int ?? 0
+					let (old, _) = try await board.loadEntries(for: [GKLocalPlayer.local], timeScope: .allTime)
+					try await board.submitScore(score, context: 0, player: GKLocalPlayer.local)
+					if let old = old, !BoardRanks.keeps(score, over: old.score, ascending: BoardRanks.ascending(orders, name)) {
+						answer(serial, ["entry": entry(old, true), "state": "not_kept"])
+						return
+					}
 					let (mine, _) = try await board.loadEntries(for: [GKLocalPlayer.local], timeScope: .allTime)
 					guard let me = mine else {
 						answer(serial, ["reason": "the leaderboard cannot be read", "state": "failed"])
@@ -122,18 +130,21 @@ final class GameCenter {
 					return
 				}
 				let around = sent["around"] as? String ?? "top"
-				let from = sent["from"] as? Int ?? 0
-				let count = min(sent["count"] as? Int ?? 10, 25)
-				let scope: GKLeaderboard.PlayerScope = .global
-				let (mine, entries, total) = try await board.loadEntries(
-					for: around == "friends" ? .friendsOnly : scope,
-					timeScope: .allTime,
-					range: NSRange(location: from + 1, length: count)
-				)
-				var shown = entries.map { entry($0, $0.player == GKLocalPlayer.local) }
-				if around == "me", let me = mine {
-					shown = [entry(me, true)]
+				let from = sent["from"] as? Int ?? (around == "me" ? -4 : 1)
+				let count = sent["count"] as? Int ?? 10
+				var rank: Int?
+				if around == "me" {
+					let (mine, _) = try await board.loadEntries(for: [GKLocalPlayer.local], timeScope: .allTime)
+					rank = mine?.rank
 				}
+				let range = BoardRanks.ranks(around: around, from: from, count: count, mine: rank)
+				// With no rank of the player's own, one rank is still read for the total.
+				let (_, entries, total) = try await board.loadEntries(
+					for: around == "friends" ? .friendsOnly : .global,
+					timeScope: .allTime,
+					range: range ?? NSRange(location: 1, length: 1)
+				)
+				let shown = range == nil ? [] : entries.map { entry($0, $0.player == GKLocalPlayer.local) }
 				answer(serial, ["entries": shown, "state": "read", "total": total])
 			} catch {
 				answer(serial, ["reason": error.localizedDescription, "state": "failed"])
