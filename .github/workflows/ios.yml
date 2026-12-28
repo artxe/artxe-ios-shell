@@ -76,7 +76,9 @@ jobs:
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/ShellTest.app
           # Permission and a location for the page's test, both there before the app starts.
           xcrun simctl privacy "$UDID" grant location "$APP_ID"
-          xcrun simctl location "$UDID" set 37.0000,127.0000
+          # A route at 100 m a second, a fix each second for whoever is reading. Repeated
+          # "location set" calls gave a running reader no new fix.
+          xcrun simctl location "$UDID" start --speed=100 --interval=1 37.0000,127.0000 37.1000,127.0000
           launched=$(xcrun simctl launch "$UDID" "$APP_ID")
           echo "$launched" | tee -a build.log
           pid=${launched##* }
@@ -92,8 +94,6 @@ jobs:
               grep -q "location ok" "$report"
               exit $?
             fi
-            # The location moves about 100 m a second: each move is a new fix for whoever is reading.
-            xcrun simctl location "$UDID" set "37.$((1000 + attempt)),127.0000"
             sleep 1
           done
           echo "the page did not report that it loaded" | tee -a build.log
