@@ -131,6 +131,23 @@ final class ShellViewController: UIViewController, ShellHost, WKNavigationDelega
 		dispatch?.resume()
 	}
 
+	func orient(to: String?) {
+		let portrait: UIInterfaceOrientationMask = UIDevice.current.userInterfaceIdiom == .pad
+			? [.portrait, .portraitUpsideDown]
+			: .portrait
+		AppDelegate.asked = to.map { $0 == "portrait" ? portrait : .landscape }
+		if #available(iOS 16.0, *) {
+			setNeedsUpdateOfSupportedInterfaceOrientations()
+			view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: AppDelegate.orientations))
+		} else {
+			if let to = to {
+				let side: UIInterfaceOrientation = to == "portrait" ? .portrait : .landscapeRight
+				UIDevice.current.setValue(side.rawValue, forKey: "orientation")
+			}
+			UIViewController.attemptRotationToDeviceOrientation()
+		}
+	}
+
 	func openStore(url: String?) {
 		if let id = config["store_id"] as? String, let number = Int(id) {
 			let store = SKStoreProductViewController()

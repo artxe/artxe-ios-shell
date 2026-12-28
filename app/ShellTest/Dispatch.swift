@@ -25,6 +25,8 @@ protocol ShellHost: AnyObject {
 
 	func openStore(url: String?)
 
+	func orient(to: String?)
+
 	func present(_ controller: UIViewController, animated: Bool, completion: (() -> Void)?)
 
 	func requestReview()
@@ -178,6 +180,8 @@ final class Dispatch: NSObject, WKScriptMessageHandlerWithReply {
 		case "leaderboards_start":
 			gameCenter.leaderboardsStart(args["boards"] as? [String: Any] ?? [:])
 			return NSNull()
+		case "location_geofences":
+			return NSNull()
 		case "location_start":
 			location.start(fine: (args["accuracy"] as? String ?? "fine") == "fine", heading: args["heading"] as? Bool ?? true)
 			return NSNull()
@@ -212,6 +216,9 @@ final class Dispatch: NSObject, WKScriptMessageHandlerWithReply {
 			return ["insets": host?.insets ?? Dispatch.sides(.zero)]
 		case "open_store":
 			host?.openStore(url: args["url"] as? String)
+			return NSNull()
+		case "orientation":
+			host?.orient(to: args["to"] as? String)
 			return NSNull()
 		case "rumble":
 			let strength = try number(args, "strength")

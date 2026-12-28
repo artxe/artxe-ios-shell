@@ -8,6 +8,7 @@ final class FaceTracking: NSObject, ARSessionDelegate {
 	private var link: NWConnection?
 	private weak var host: ShellHost?
 	private var running = false
+	private var starts = 0
 	private let session = ARSession()
 
 	init(host: ShellHost) {
@@ -91,8 +92,12 @@ final class FaceTracking: NSObject, ARSessionDelegate {
 		case .denied, .restricted:
 			host?.send("face", FaceTracking.state("denied"))
 		case .notDetermined:
+			let turn = starts
 			AVCaptureDevice.requestAccess(for: .video) { granted in
 				Task { @MainActor in
+					if turn != self.starts {
+						return
+					}
 					if granted {
 						self.begin(vmc: vmc)
 					} else {
@@ -106,6 +111,7 @@ final class FaceTracking: NSObject, ARSessionDelegate {
 	}
 
 	func stop() {
+		starts += 1
 		running = false
 		session.pause()
 		link?.cancel()

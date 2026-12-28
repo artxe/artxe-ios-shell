@@ -22,6 +22,7 @@ final class ArWorld: NSObject, ARSessionDelegate {
 	private let layer = CALayer()
 	private var preview: AVCaptureVideoPreviewLayer?
 	private var running = false
+	private var starts = 0
 	private nonisolated(unsafe) var viewport = CGSize(width: 1, height: 1)
 	private let session = ARSession()
 	private var synced = false
@@ -155,8 +156,12 @@ final class ArWorld: NSObject, ARSessionDelegate {
 		case .denied, .restricted:
 			host?.send("ar", ArWorld.state("denied"))
 		case .notDetermined:
+			let turn = starts
 			AVCaptureDevice.requestAccess(for: .video) { granted in
 				Task { @MainActor in
+					if turn != self.starts {
+						return
+					}
 					if granted {
 						self.begin(how, tracked)
 					} else {
@@ -170,6 +175,7 @@ final class ArWorld: NSObject, ARSessionDelegate {
 	}
 
 	func stop() {
+		starts += 1
 		running = false
 		session.pause()
 		camera?.stopRunning()
